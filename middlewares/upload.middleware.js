@@ -9,13 +9,13 @@ const fileFilter = (req, file, cb) => {
         cb(null, true);
     } else {
         cb(new multer.MulterError('LIMIT_UNEXPECTED_FILE',
-            `نوع الملف غير مسموح. الأنواع المسموح بها: jpg, jpeg, png, webp, gif`
+            `نوع الملف غير مسموح. الأنواع المسموح بها: jpg, jpeg, png, webp`
         ));
     }
 };
 
-// الحد الأقصى لحجم الملف: 3 ميجابايت
-const MAX_SIZE = 3 * 1024 * 1024; // 3MB
+// الحد الأقصى لحجم الملف:500kb
+const MAX_SIZE = 500 * 1024; // 500KB
 
 /**
  * أنشئ multer instance يرفع الصور مباشرةً إلى Cloudinary.
@@ -44,7 +44,7 @@ const uploadProduct = createUploader('products');
 const handleMulterError = (err, req, res, next) => {
     if (err instanceof multer.MulterError) {
         const messages = {
-            LIMIT_FILE_SIZE: `حجم الملف كبير جداً. الحد الأقصى هو ${MAX_SIZE / (1024 * 1024)} ميجابايت`,
+            LIMIT_FILE_SIZE: `حجم الملف كبير جداً. الحد الأقصى هو ${MAX_SIZE / (1024)} كيلوبايت`,
             LIMIT_UNEXPECTED_FILE: err.field || 'حقل الملف غير متوقع'
         };
         return res.status(400).json({

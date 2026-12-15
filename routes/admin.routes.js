@@ -13,6 +13,7 @@ const productController = require('../controllers/product.controller');
 const adminNotificationController = require('../controllers/adminNotification.controller');
 const bannerController = require('../controllers/banner.controller');
 const discountController = require('../controllers/discount.controller');
+const orderController = require('../controllers/order.controller');
 
 const { createCategorySchema, updateCategorySchema } = require('../validators/category.validator');
 const {
@@ -72,5 +73,7 @@ router.get('/discounts', discountController.listDiscountCodes);
 router.get('/discounts/:id', discountController.getDiscountCode);
 router.post('/discounts', validate(createDiscountSchema), discountController.createDiscountCode);
 router.delete('/discounts/:id', discountController.deleteDiscountCode);
+
+router.delete('/orders/:id', orderController.adminDeleteOrder);
 
 module.exports = router;

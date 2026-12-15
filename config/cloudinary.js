@@ -18,7 +18,7 @@ function makeCloudinaryStorage(folder) {
         cloudinary,
         params: {
             folder,
-            allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'gif'],
+            allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
             // Cloudinary will auto-generate a unique public_id when none is supplied
         },
     });

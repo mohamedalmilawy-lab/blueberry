@@ -656,3 +656,16 @@ exports.updateOrder = asyncHandler(async (req, res) => {
 
     throw new AppError('لا يمكنك تعديل هذا الطلب', 403);
 });
+
+/**
+ * @route   PUT /api/admin/orders/:id
+ * @access  Private / أدمن
+ */
+exports.adminDeleteOrder = asyncHandler(async (req, res) => {
+    const order = await Order.findByIdAndDelete(req.params.id);
+    if (!order) {
+        throw new AppError('الطلب غير موجود', 404);
+    }
+
+    return ApiResponse.ok(res, 'تم حذف الطلب بنجاح', null);
+});
