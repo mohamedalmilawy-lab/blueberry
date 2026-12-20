@@ -78,7 +78,7 @@ exports.listUsers = asyncHandler(async (req, res) => {
  * @access  Private / أدمن
  */
 exports.getUserById = asyncHandler(async (req, res) => {
-    const user = await User.findById(req.params.id).select('-password');
+    const user = await User.findById(req.params.id);
     if (!user) {
         throw new AppError('المستخدم غير موجود', 404);
     }
