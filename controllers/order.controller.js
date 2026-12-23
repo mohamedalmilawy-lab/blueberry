@@ -389,6 +389,13 @@ exports.createOrder = asyncHandler(async (req, res) => {
         ...(note            && { note: String(note).trim() })
     });
 
+    // إشعار الأدمن مباشرةً بعد إنشاء الطلب قبل التحديثات اللاحقة
+    try {
+        await notifyAdminNewOrder(order);
+    } catch (err) {
+        console.error('createOrder → notifyAdminNewOrder failed:', err);
+    }
+
     // ══════════════════════════════════════════════════════════════════════════
     // 6. تحديثات ما بعد الإنشاء
     // ══════════════════════════════════════════════════════════════════════════
@@ -407,13 +414,6 @@ exports.createOrder = asyncHandler(async (req, res) => {
         const newPhone = req.body.phone && String(req.body.phone).trim();
         if (newPhone && newPhone !== userDoc.phone) userDoc.phone = newPhone;
         await userDoc.save();
-    }
-
-    // إشعار الأدمن (best-effort — لا يُوقف الطلب عند الفشل)
-    try {
-        await notifyAdminNewOrder(order);
-    } catch (err) {
-        console.error('createOrder → notifyAdminNewOrder failed:', err);
     }
 
     // ══════════════════════════════════════════════════════════════════════════

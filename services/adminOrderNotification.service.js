@@ -9,23 +9,6 @@ async function notifyAdminNewOrder(order) {
     const title = 'طلب جديد';
     const body = `تم إنشاء طلب جديد برقم ${order._id} بقيمة ${order.finalPrice}.`;
 
-    const notification = await AdminNotification.create({
-        type: 'new_order',
-        order: order._id,
-        title,
-        body,
-        read: false
-    });
-
-    const io = getIo();
-    if (io) {
-        io.to('admin').emit('admin_notification', {
-            type: 'new_order',
-            notification: notification.toObject(),
-            orderId: order._id.toString()
-        });
-    }
-
     const customerName = order.guestDetails?.fullName || (order.user ? 'عميل مسجل' : 'غير محدد');
     const items = Array.isArray(order.items) ? order.items : [];
     const itemCount = items.reduce((total, item) => total + item.quantity, 0);
@@ -46,6 +29,23 @@ async function notifyAdminNewOrder(order) {
         await sendTelegramMessage(message);
     } catch (err) {
         console.error('notifyAdminNewOrder → sendTelegramMessage failed:', err);
+    }
+
+    const notification = await AdminNotification.create({
+        type: 'new_order',
+        order: order._id,
+        title,
+        body,
+        read: false
+    });
+
+    const io = getIo();
+    if (io) {
+        io.to('admin').emit('admin_notification', {
+            type: 'new_order',
+            notification: notification.toObject(),
+            orderId: order._id.toString()
+        });
     }
 
     return notification;
