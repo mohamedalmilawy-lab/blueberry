@@ -14,8 +14,14 @@ const { isFcmConfigured, sendMulticastToTokens } = require('../utils/fcm');
  */
 exports.getDashboardStats = asyncHandler(async (req, res) => {
     const deliveredMatch = { status: 'تم التوصيل' };
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const firstTrendDay = new Date(today);
+    firstTrendDay.setUTCDate(firstTrendDay.getUTCDate() - 6);
+    const tomorrow = new Date(today);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
 
-    const [salesAgg, ordersCount, usersCount, growth] = await Promise.all([
+    const [salesAgg, ordersCount, usersCount, growth, orderTrend] = await Promise.all([
         Order.aggregate([
             { $match: deliveredMatch },
             { $group: { _id: null, totalSales: { $sum: '$totalPrice' } } }
@@ -29,17 +35,44 @@ exports.getDashboardStats = asyncHandler(async (req, res) => {
                 }
             },
             { $count: 'newUsersLast30Days' }
+        ]),
+        Order.aggregate([
+            {
+                $match: {
+                    createdAt: { $gte: firstTrendDay, $lt: tomorrow }
+                }
+            },
+            {
+                $group: {
+                    _id: {
+                        $dateToString: {
+                            format: '%Y-%m-%d',
+                            date: '$createdAt',
+                            timezone: 'UTC'
+                        }
+                    },
+                    count: { $sum: 1 }
+                }
+            }
         ])
     ]);
 
     const totalSales = salesAgg[0]?.totalSales ?? 0;
     const newUsersLast30Days = growth[0]?.newUsersLast30Days ?? 0;
+    const ordersByDate = new Map(orderTrend.map(({ _id, count }) => [_id, count]));
+    const ordersByDay = Array.from({ length: 7 }, (_, index) => {
+        const date = new Date(firstTrendDay);
+        date.setUTCDate(date.getUTCDate() + index);
+        const dateKey = date.toISOString().slice(0, 10);
+        return { date: dateKey, count: ordersByDate.get(dateKey) ?? 0 };
+    });
 
     return ApiResponse.ok(res, 'تم جلب إحصائيات لوحة التحكم بنجاح', {
         totalSales,
         totalOrders: ordersCount,
         totalUsers: usersCount,
-        newUsersLast30Days
+        newUsersLast30Days,
+        ordersByDay
     });
 });
 

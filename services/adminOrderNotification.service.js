@@ -1,5 +1,6 @@
 const AdminNotification = require('../models/adminNotification.model');
 const { getIo } = require('../config/socket');
+const { sendTelegramMessage } = require('../utils/telegram');
 
 /**
  * Persists an admin notification and emits a real-time event to connected admins.
@@ -23,6 +24,27 @@ async function notifyAdminNewOrder(order) {
             notification: notification.toObject(),
             orderId: order._id.toString()
         });
+    }
+
+    const customerName = order.guestDetails?.fullName || (order.user ? 'عميل مسجل' : 'غير محدد');
+    const itemCount = order.items.reduce((total, item) => total + item.quantity, 0);
+    const address = order.addresses?.[0];
+    const message = [
+        '🛍️ طلب جديد',
+        `رقم الطلب: ${order._id}`,
+        `العميل: ${customerName}`,
+        `الهاتف: ${order.phone}`,
+        `عدد المنتجات: ${itemCount}`,
+        `الإجمالي: ${order.finalPrice ?? order.totalPrice}`,
+        `طريقة الاستلام: ${order.deliveryMethod}`,
+        address ? `العنوان: ${address.label} - ${address.street}` : null,
+        order.note ? `ملاحظات: ${order.note}` : null
+    ].filter(Boolean).join('\n');
+
+    try {
+        await sendTelegramMessage(message);
+    } catch (err) {
+        console.error('notifyAdminNewOrder → sendTelegramMessage failed:', err);
     }
 
     return notification;
