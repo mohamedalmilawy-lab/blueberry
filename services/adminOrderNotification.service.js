@@ -27,7 +27,8 @@ async function notifyAdminNewOrder(order) {
     }
 
     const customerName = order.guestDetails?.fullName || (order.user ? 'عميل مسجل' : 'غير محدد');
-    const itemCount = order.items.reduce((total, item) => total + item.quantity, 0);
+    const items = Array.isArray(order.items) ? order.items : [];
+    const itemCount = items.reduce((total, item) => total + item.quantity, 0);
     const address = order.addresses?.[0];
     const message = [
         '🛍️ طلب جديد',
