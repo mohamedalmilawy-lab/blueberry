@@ -1,4 +1,5 @@
 const AdminNotification = require("../models/adminNotification.model");
+const Product = require("../models/product.model");
 const { getIo } = require("../config/socket");
 const { sendTelegramMessage } = require("../utils/telegram");
 
@@ -12,6 +13,17 @@ async function notifyAdminNewOrder(order) {
   const customerName = order.guestDetails?.fullName || (order.user ? "عميل مسجل" : "غير محدد");
   const items = Array.isArray(order.items) ? order.items : [];
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
+  const products = await Product.find({
+    _id: { $in: items.map((item) => item.product) },
+  }).select("name");
+  const productNames = new Map(
+    products.map((product) => [product._id.toString(), product.name]),
+  );
+  const itemLines = items.map((item) => {
+    const productId = item.product?._id || item.product;
+    const productName = productNames.get(productId?.toString()) || "منتج غير معروف";
+    return `• ${productName} × ${item.quantity}`;
+  });
   const address = order.addresses?.[0];
   const message = [
     "🛍️ طلب جديد",
@@ -19,6 +31,8 @@ async function notifyAdminNewOrder(order) {
     `العميل: ${customerName}`,
     `الهاتف: ${order.phone}`,
     `عدد المنتجات: ${itemCount}`,
+    "المنتجات:",
+    ...itemLines,
     `الإجمالي: ${order.finalPrice ?? order.totalPrice}`,
     `طريقة الاستلام: ${order.deliveryMethod}`,
     address ? `العنوان: ${address.label} - ${address.street}` : null,
