@@ -40,13 +40,7 @@ async function notifyAdminNewOrder(order) {
   ].filter(Boolean).join("\n");
 
   try {
-    console.log("[Telegram] Starting notification");
-    console.log("[Telegram] Order ID:", String(order._id));
-
     const result = await sendTelegramMessage(message);
-
-    console.log("[Telegram] Success:", result.ok);
-    console.log("[Telegram] Message ID:", result.result?.message_id);
   } catch (err) {
     console.error("[Telegram] Failed:", err.message || err);
   }

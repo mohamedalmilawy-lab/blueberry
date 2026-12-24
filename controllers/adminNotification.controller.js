@@ -45,3 +45,16 @@ exports.markNotificationRead = asyncHandler(async (req, res) => {
     }
     return ApiResponse.ok(res, 'تم تحديد الإشعار كمقروء', doc);
 });
+
+/**
+ * @route   PUT /api/admin/orders/:id
+ * @access  Private / أدمن
+ */
+exports.adminDeleteNotification = asyncHandler(async (req, res) => {
+    const notification = await AdminNotification.findByIdAndDelete(req.params.id);
+    if (!notification) {
+        throw new AppError('الإشعار غير موجود', 404);
+    }
+
+    return ApiResponse.ok(res, 'تم حذف الإشعار بنجاح', null);
+});
