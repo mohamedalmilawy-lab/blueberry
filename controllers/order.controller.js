@@ -355,8 +355,12 @@ exports.createOrder = asyncHandler(async (req, res) => {
         // 2. هل الكود فعّال؟
         if (!discountDoc.isActive) throw new AppError('كود الخصم غير فعال', 400);
 
-        // 3. هل الكود مخصص لهذا المستخدم؟
-        if (discountDoc.assignedUser.toString() !== req.user.id) {
+        // 3. هل الكود عام أو مخصص لهذا المستخدم؟
+        const assignedUsers = discountDoc.assignedUsers?.length
+            ? discountDoc.assignedUsers.map((id) => id.toString())
+            : (discountDoc.assignedUser ? [discountDoc.assignedUser.toString()] : []);
+
+        if (assignedUsers.length > 0 && !assignedUsers.includes(req.user.id)) {
             throw new AppError('هذا الكود لا ينتمي إليك', 403);
         }
 

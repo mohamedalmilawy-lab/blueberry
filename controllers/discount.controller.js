@@ -14,19 +14,26 @@ const ApiResponse = require('../utils/ApiResponse');
  * @access  Private / أدمن
  */
 exports.createDiscountCode = asyncHandler(async (req, res) => {
-    const { code, discountPercentage, assignedUserId, maxUsageLimit } = req.body;
+    const { code, discountPercentage, assignedUserId, assignedUserIds, maxUsageLimit } = req.body;
 
-    // 1. Verify the target user exists
-    const user = await User.findById(assignedUserId);
-    if (!user) {
-        throw new AppError('المستخدم المحدد غير موجود', 404);
+    const normalizedIds = Array.isArray(assignedUserIds)
+        ? assignedUserIds
+        : (assignedUserId ? [assignedUserId] : []);
+    const uniqueIds = [...new Set(normalizedIds.map(String))];
+
+    if (uniqueIds.length > 0) {
+        const usersCount = await User.countDocuments({ _id: { $in: uniqueIds } });
+        if (usersCount !== uniqueIds.length) {
+            throw new AppError('يوجد مستخدم محدد غير موجود', 404);
+        }
     }
 
     // 2. Create the discount document
     const discount = await Discount.create({
         code,
         discountPercentage,
-        assignedUser: assignedUserId,
+        assignedUser: uniqueIds.length === 1 ? uniqueIds[0] : null,
+        assignedUsers: uniqueIds,
         maxUsageLimit,
     });
 
@@ -40,7 +47,8 @@ exports.createDiscountCode = asyncHandler(async (req, res) => {
  */
 exports.listDiscountCodes = asyncHandler(async (req, res) => {
     const discounts = await Discount.find().sort({ createdAt: -1 })
-        .populate({ path: 'assignedUser', select: 'fullName email phone' });
+        .populate({ path: 'assignedUser', select: 'fullName email phone' })
+        .populate({ path: 'assignedUsers', select: 'fullName email phone' });
 
     return ApiResponse.ok(res, 'تم جلب أكواد الخصم بنجاح', discounts);
 });
@@ -52,7 +60,8 @@ exports.listDiscountCodes = asyncHandler(async (req, res) => {
  */
 exports.getDiscountCode = asyncHandler(async (req, res) => {
     const discount = await Discount.findById(req.params.id)
-        .populate({ path: 'assignedUser', select: 'fullName email phone' });
+        .populate({ path: 'assignedUser', select: 'fullName email phone' })
+        .populate({ path: 'assignedUsers', select: 'fullName email phone' });
 
     if (!discount) {
         throw new AppError('كود الخصم غير موجود', 404);
@@ -105,8 +114,12 @@ exports.applyDiscountCode = asyncHandler(async (req, res) => {
         throw new AppError('كود الخصم غير فعال', 400);
     }
 
-    // 2. فحص الملكية للزبون المشخص له الكود
-    if (discount.assignedUser.toString() !== req.user.id) {
+    // 2. فحص الملكية للكود العام أو المخصص لمجموعة مستخدمين
+    const assignedUsers = discount.assignedUsers?.length
+        ? discount.assignedUsers.map((id) => id.toString())
+        : (discount.assignedUser ? [discount.assignedUser.toString()] : []);
+
+    if (assignedUsers.length > 0 && !assignedUsers.includes(req.user.id)) {
         throw new AppError('هذا الكود لا ينتمي إليك', 403);
     }
 

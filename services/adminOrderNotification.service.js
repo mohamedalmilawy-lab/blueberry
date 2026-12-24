@@ -3,12 +3,17 @@ const Product = require("../models/product.model");
 const { getIo } = require("../config/socket");
 const { sendTelegramMessage } = require("../utils/telegram");
 
+function formatShortId(id) {
+  if (!id) return "غير متوفر";
+  return `#${id.toString().slice(-6).toUpperCase()}`;
+}
+
 /**
  * Persists an admin notification and emits a real-time event to connected admins.
  */
 async function notifyAdminNewOrder(order) {
   const title = "طلب جديد";
-  const body = `تم إنشاء طلب جديد برقم ${order._id} بقيمة ${order.finalPrice}.`;
+  const body = `تم إنشاء طلب جديد برقم ${formatShortId(order._id)} بقيمة ${order.finalPrice}.`;
 
   const customerName = order.guestDetails?.fullName || (order.user ? "عميل مسجل" : "غير محدد");
   const items = Array.isArray(order.items) ? order.items : [];

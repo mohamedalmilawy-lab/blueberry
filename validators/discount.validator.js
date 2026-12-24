@@ -22,10 +22,8 @@ const createDiscountSchema = Joi.object({
             'number.max': 'نسبة الخصم يجب ألا تتجاوز 100%',
             'any.required': 'نسبة الخصم مطلوبة',
         }),
-    assignedUserId: objectId.required()
-        .messages({
-            'any.required': 'معرف المستخدم المعيّن مطلوب',
-        }),
+    assignedUserId: objectId.optional().allow(null),
+    assignedUserIds: Joi.array().items(objectId).unique().optional(),
     maxUsageLimit: Joi.number().integer().min(1).required()
         .messages({
             'number.min': 'حد الاستخدام يجب أن يكون 1 على الأقل',

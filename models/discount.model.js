@@ -23,7 +23,13 @@ const discountSchema = new Schema({
     assignedUser: {
         type: Schema.Types.ObjectId,
         ref: 'User',
-        required: [true, 'المستخدم المخصص له الكود مطلوب.'],
+        default: null,
+    },
+
+    // المستخدمون المسموح لهم باستخدام الكود. إن كانت مصفوفة فارغة فهو كود عام.
+    assignedUsers: {
+        type: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+        default: [],
     },
 
     // الحد الأقصى لعدد مرات استخدام هذا الكود
