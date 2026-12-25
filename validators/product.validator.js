@@ -55,6 +55,7 @@ const createProductSchema = Joi.object({
 const updateProductSchema = Joi.object({
     name: Joi.string().min(2).max(120).trim(),
     images: Joi.array().items(Joi.string().trim().min(1)).min(1).optional(),
+    imagesToKeep: Joi.array().items(Joi.string().trim().min(1)).optional(),
     details: Joi.string().min(5).max(5000),
     price: Joi.number().min(0),
     category: objectId,

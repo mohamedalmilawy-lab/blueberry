@@ -357,23 +357,17 @@ exports.adminUpdateProduct = asyncHandler(async (req, res) => {
         throw new AppError('المنتج غير موجود', 404);
     }
 
-    // معالجة الصور
-    let newImages = [...oldProduct.images]; // البداية بالصور القديمة
-    const imagesToKeep = req.body.imagesToKeep; // مصفوفة من مسارات الصور التي نريد الاحتفاظ بها
-
-    // إذا أرسل الأدمن قائمة الصور التي يريد الاحتفاظ بها:
-    if (imagesToKeep) {
-        const keepSet = new Set(Array.isArray(imagesToKeep) ? imagesToKeep : [imagesToKeep]);
-
-        // حذف الصور القديمة التي ليست في قائمة الحفظ من Cloudinary
-        const deletePromises = oldProduct.images
-            .filter(img => !keepSet.has(img))
-            .map(img => deleteProductImage(img));
-        await Promise.all(deletePromises);
-
-        // تحديث المصفوفة لتكون فقط الصور المطلوبة
-        newImages = oldProduct.images.filter(img => keepSet.has(img));
+    // معالجة الصور: الصور القديمة تبقى ما لم يرسل العميل القائمة التي يريد الاحتفاظ بها.
+    const imagesToKeep = req.body.imagesToKeep;
+    const keepSet = imagesToKeep === undefined
+        ? new Set(oldProduct.images)
+        : new Set(Array.isArray(imagesToKeep) ? imagesToKeep : [imagesToKeep]);
+    if ([...keepSet].some(img => !oldProduct.images.includes(img))) {
+        throw new AppError('قائمة الصور المراد الاحتفاظ بها غير صالحة', 400);
     }
+    const retainedImages = oldProduct.images.filter(img => keepSet.has(img));
+    const removedImages = oldProduct.images.filter(img => !keepSet.has(img));
+    let newImages = [...retainedImages];
 
     // إضافة الصور الجديدة المرفوعة (req.files) — Cloudinary يُعيد الـ URL عبر file.path
     if (req.files && req.files.length > 0) {
@@ -392,7 +386,7 @@ exports.adminUpdateProduct = asyncHandler(async (req, res) => {
         });
     }
 
-    // التأكد من أن هناك على الأقل صورة واحدة
+    // التأكد قبل تعديل قاعدة البيانات أو حذف الصور من Cloudinary.
     if (newImages.length === 0) {
         throw new AppError('لا يمكن حذف جميع صور المنتج، يجب أن يبقى على الأقل صورة واحدة', 400);
     }
@@ -408,6 +402,12 @@ exports.adminUpdateProduct = asyncHandler(async (req, res) => {
         new: true,
         runValidators: true
     }).populate(adminProductPopulate);
+
+    if (!product) {
+        throw new AppError('المنتج غير موجود', 404);
+    }
+
+    await Promise.all(removedImages.map(deleteProductImage));
 
     return ApiResponse.ok(res, 'تم تحديث المنتج بنجاح', product);
 });
