@@ -27,9 +27,9 @@ const customerNoteSchema = new Schema(
 const productSizeSchema = new Schema(
     {
         size: {
-            type: String, // النوع String كما طلبت
+            type: String,
             required: [true, 'المقاس مطلوب.'],
-            default: 'صغير' // إضافة القيمة الافتراضية هنا
+            trim: true
         },
         price: {
             type: Number,

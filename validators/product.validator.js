@@ -6,8 +6,10 @@ const objectId = Joi.string().hex().length(24).messages({
 
 // ─── مخطط مقاس المنتج ──────────────────────────────────────────────────────────
 const productSizeEntrySchema = Joi.object({
-    size: Joi.string().default('صغير').messages({
-        'string.base': 'المقاس يجب أن يكون نصاً'
+    size: Joi.string().trim().min(1).required().messages({
+        'string.base': 'المقاس يجب أن يكون نصاً',
+        'string.empty': 'المقاس مطلوب',
+        'any.required': 'المقاس مطلوب'
     }),
     price: Joi.number().min(0).required().messages({
         'any.required': 'سعر المقاس مطلوب',
@@ -22,8 +24,7 @@ const sizesArraySchema = Joi.array()
     .custom((value, helpers) => {
         const seen = new Set();
         for (const entry of value) {
-            // استخدام 'صغير' للتحقق في حال لم يتم إرسال المقاس (الاعتماد على الديفولت)
-            const currentSize = entry.size || 'صغير'; 
+            const currentSize = entry.size?.trim();
             if (seen.has(currentSize)) {
                 return helpers.message('لا يمكن تكرار نفس المقاس أكثر من مرة');
             }
