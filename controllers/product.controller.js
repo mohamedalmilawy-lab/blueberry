@@ -1,5 +1,6 @@
 const asyncHandler = require('express-async-handler');
 const Product = require('../models/product.model');
+const Order = require('../models/order.model');
 const Category = require('../models/category.model');
 const Banner = require('../models/banner.model');
 const AppError = require('../utils/AppError');
@@ -116,24 +117,46 @@ exports.getProduct = asyncHandler(async (req, res) => {
     return ApiResponse.ok(res, 'تم جلب المنتج بنجاح', enriched);
 });
 
-// @desc    جلب أحدث المنتجات
+// @desc    جلب المنتجات مرتبة حسب الأكثر مبيعاً
 exports.latest = asyncHandler(async (req, res) => {
     const { page, limit, skip } = getPaginationFromQuery(req.query);
     const filter = { isActive: true };
 
-    const [items, total] = await Promise.all([
+    const [soldItems, allItems, total] = await Promise.all([
+        Order.aggregate([
+            { $match: { status: 'تم التوصيل' } },
+            { $unwind: '$items' },
+            {
+                $group: {
+                    _id: '$items.product',
+                    soldQuantity: { $sum: '$items.quantity' }
+                }
+            }
+        ]),
         Product.find(filter)
             .select('-customerNotes')
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit)
             .populate(publicProductPopulate),
         Product.countDocuments(filter)
     ]);
 
+    const soldByProduct = new Map(
+        soldItems.map(({ _id, soldQuantity }) => [String(_id), soldQuantity])
+    );
+
+    allItems.sort((a, b) => {
+        const soldDifference =
+            (soldByProduct.get(String(b._id)) || 0) -
+            (soldByProduct.get(String(a._id)) || 0);
+
+        if (soldDifference !== 0) return soldDifference;
+
+        return Math.random() - 0.5;
+    });
+
+    const items = allItems.slice(skip, skip + limit);
     const enrichedItems = items.map((p) => injectCartFavoritesStatus(p, req.user));
 
-    return ApiResponse.ok(res, 'تم جلب أحدث المنتجات بنجاح', {
+    return ApiResponse.ok(res, 'تم جلب المنتجات بنجاح', {
         items: enrichedItems,
         meta: { page, limit, total, pages: Math.ceil(total / limit) || 1 }
     });
