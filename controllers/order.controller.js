@@ -445,7 +445,7 @@ exports.listOrders = asyncHandler(async (req, res) => {
     }
     // Apply tab filtering for delivery staff
     if (tab === 'current') {
-        filter.status = { $nin: ['تم التوصيل', 'ملغى'] };
+        filter.status = { $nin: ['تم التوصيل', 'ملغي'] };
     } else if (tab === 'past') {
         filter.status = 'تم التوصيل';
     } else if (tab === 'cancelled') {
